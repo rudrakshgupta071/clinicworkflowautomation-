@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareWell Clinic — Modern Family &amp; Specialty Healthcare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/landing.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" id="brandHomeLink">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">CareWell Clinic</span>
+          <span class="brand-sub">Family &amp; Specialty Care</span>
+        </div>
+      </a>
+
+      <div class="landing-nav-anchors" id="sectionAnchors">
+        <a href="#services" class="landing-anchor">Services</a>
+        <a href="#doctors" class="landing-anchor">Doctors</a>
+        <a href="#reviews" class="landing-anchor">Reviews</a>
+        <a href="#faq" class="landing-anchor">FAQ</a>
+        <a href="#contact" class="landing-anchor">Contact</a>
+      </div>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <button type="button" class="nav-btn active" id="navBook">Book Visit</button>
+        <button type="button" class="nav-btn" id="navLookup">My Booking</button>
+        <a href="/patient" class="nav-btn">Patient Portal</a>
+        <a href="/queue" class="nav-btn">Queue</a>
+        <a href="/admin" class="nav-btn portal-link">Staff Portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="landingFlow">
+      <!-- Flagship Split Hero -->
+      <section class="landing-hero">
+        <div class="container hero-split">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="pulse-dot"></span>
+              Accepting same-day appointments · Open Mon–Sat
+            </div>
+            <h1 class="hero-title">
+              Modern healthcare, <span class="accent">built around your schedule.</span>
+            </h1>
+            <p class="hero-subtitle">
+              Book trusted specialists in under a minute with live slot availability, zero
+              double-bookings, and instant confirmations sent directly to your phone on
+              <strong>WhatsApp</strong> and <strong>SMS</strong>.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#book" class="btn btn-primary" id="heroBookBtn">Book an Appointment →</a>
+              <button type="button" class="btn btn-secondary" id="heroLookupBtn">Check My Booking</button>
+            </div>
+
+            <div class="hero-channels">
+              <span class="hero-channel-tag wa">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                WhatsApp Confirmation
+              </span>
+              <span class="hero-channel-tag sms">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg>
+                SMS Text Confirmation
+              </span>
+            </div>
+
+            <div class="hero-trust">
+              <div class="trust-item">
+                <strong>4.9 / 5.0</strong>
+                <span>486 patient reviews</span>
+              </div>
+              <div class="trust-item">
+                <strong>12,400+</strong>
+                <span>Visits completed</span>
+              </div>
+              <div class="trust-item">
+                <strong id="heroDoctorCount">5</strong>
+                <span>Senior specialists</span>
+              </div>
+              <div class="trust-item">
+                <strong id="liveOpenToday">—</strong>
+                <span>Open slots today</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editorial Photo + Floating Live Next-Slot Card -->
+          <div class="hero-visual">
+            <div class="hero-photo-frame">
+              <img src="/static/images/clinic-hero.jpg" alt="Bright, welcoming CareWell Clinic reception and patient waiting lounge" />
+              <div class="hero-photo-scrim"></div>
+
+              <div class="hero-rating-badge">
+                <div>
+                  <div class="stars" aria-hidden="true">★★★★★</div>
+                  <strong>4.9 Rating</strong>
+                  <span>Trusted local clinic</span>
+                </div>
+              </div>
+
+              <div class="hero-live-card">
+                <div class="live-card-meta">
+                  <div class="live-pill-mini">● Next Available Slot</div>
+                  <strong id="nextSlotDoctor">Checking live schedule...</strong>
+                  <span id="nextSlotMeta">Real-time database availability</span>
+                </div>
+                <button type="button" class="next-slot-btn" id="grabNextSlotBtn" disabled>
+                  Book Slot →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trust / Accreditation Strip -->
+      <div class="trust-bar">
+        <div class="container trust-bar-inner">
+          <div class="trust-bar-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            ISO-Aligned Hygiene Standards
+          </div>
+          <div class="trust-bar-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Unhurried 30-Min Consultations
+          </div>
+          <div class="trust-bar-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Zero Double-Booking Guarantee
+          </div>
+          <div class="trust-bar-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Instant WhatsApp &amp; SMS Alerts
+          </div>
+        </div>
+      </div>
+
+      <!-- Inside Our Clinic Gallery -->
+      <section class="landing-section">
+        <div class="container about-split">
+          <div class="gallery-grid">
+            <div class="gallery-photo main">
+              <img src="/static/images/doctor-consultation.jpg" alt="CareWell physician walking a patient through a care plan on a tablet" />
+            </div>
+            <div class="gallery-photo side">
+              <img src="/static/images/clinic-dental-suite.jpg" alt="Spotless modern dental and examination suite at CareWell Clinic" />
+            </div>
+          </div>
+          <div class="about-copy">
+            <span class="section-kicker">Inside CareWell</span>
+            <h2>Healthcare that feels calm, unhurried, and transparent.</h2>
+            <p>
+              We designed CareWell Clinic to replace crowded waiting rooms and rushed visits with
+              thoughtful, evidence-based care in a bright, reassuring setting. Know your doctor,
+              your consultation fee, and your exact slot before you even step through the door.
+            </p>
+            <div class="feature-list">
+              <div class="feature-item">
+                <span class="feature-check">✓</span>
+                <span>Dedicated 30-minute appointments</span>
+              </div>
+              <div class="feature-item">
+                <span class="feature-check">✓</span>
+                <span>Upfront, transparent consultation fees</span>
+              </div>
+              <div class="feature-item">
+                <span class="feature-check">✓</span>
+                <span>Modern sunlit consultation suites</span>
+              </div>
+              <div class="feature-item">
+                <span class="feature-check">✓</span>
+                <span>Free cancellation with reference code</span>
+              </div>
+            </div>
+            <a href="#book" class="btn btn-primary">Explore Available Times →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Services / Departments -->
+      <section class="landing-section alt-bg" id="services">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Departments</span>
+            <h2>Specialized care under one roof</h2>
+            <p>Select any department to jump directly to its doctors and real-time consultation slots.</p>
+          </div>
+          <div class="services-grid" id="servicesGrid"></div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section class="landing-section" id="how-it-works">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">How It Works</span>
+            <h2>From click to confirmed in 3 simple steps</h2>
+            <p>Every appointment syncs instantly with our clinic database so booked slots never collide.</p>
+          </div>
+          <div class="steps-grid">
+            <div class="how-card">
+              <div class="how-num">1</div>
+              <h3>Pick a Specialist &amp; Slot</h3>
+              <p>Browse real-time Morning, Afternoon, and Evening openings. Already-booked slots are locked automatically.</p>
+            </div>
+            <div class="how-card">
+              <div class="how-num">2</div>
+              <h3>Enter Patient Details</h3>
+              <p>Share your name, mobile number, and reason for visiting. Your profile and visit are stored securely in our database.</p>
+            </div>
+            <div class="how-card">
+              <div class="how-num">3</div>
+              <h3>Get WhatsApp &amp; SMS Confirmation</h3>
+              <p>Receive a unique reference code, doctor details, room number, and time confirmation on both WhatsApp and text message.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Doctors Showcase (with real studio portraits) -->
+      <section class="landing-section alt-bg" id="doctors">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Our Medical Team</span>
+            <h2>Meet the doctors who care for you</h2>
+            <p>Experienced, approachable physicians committed to clear explanations and thoughtful treatment plans.</p>
+          </div>
+          <div class="showcase-doctor-grid" id="showcaseDoctorsGrid">
+            <div class="empty-state">Loading our medical team...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Patient Testimonials & Reviews -->
+      <section class="landing-section" id="reviews">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Patient Stories</span>
+            <h2>Trusted by families across our community</h2>
+            <p>Real feedback from patients who booked online and visited our specialists.</p>
+          </div>
+
+          <div class="reviews-overview">
+            <div class="rating-big">
+              <div class="rating-score">4.9</div>
+              <div class="rating-stars" aria-label="4.9 out of 5 stars">★★★★★</div>
+              <div class="rating-caption">Based on 486 patient reviews</div>
+            </div>
+
+            <div class="rating-bars" aria-label="Rating distribution">
+              <div class="rating-bar-row">
+                <span>5 ★</span>
+                <div class="bar-track"><div class="bar-fill" style="width:91%;"></div></div>
+                <span>91%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span>4 ★</span>
+                <div class="bar-track"><div class="bar-fill" style="width:7%;"></div></div>
+                <span>7%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span>3 ★</span>
+                <div class="bar-track"><div class="bar-fill" style="width:2%;"></div></div>
+                <span>2%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span>2 ★</span>
+                <div class="bar-track"><div class="bar-fill" style="width:0%;"></div></div>
+                <span>0%</span>
+              </div>
+              <div class="rating-bar-row">
+                <span>1 ★</span>
+                <div class="bar-track"><div class="bar-fill" style="width:0%;"></div></div>
+                <span>0%</span>
+              </div>
+            </div>
+
+            <div class="rating-highlights">
+              <div class="highlight-metric"><span>Doctor Care</span><strong>5.0 / 5</strong></div>
+              <div class="highlight-metric"><span>Booking Ease</span><strong>4.9 / 5</strong></div>
+              <div class="highlight-metric"><span>On-Time Visits</span><strong>4.8 / 5</strong></div>
+            </div>
+          </div>
+
+          <div class="reviews-filter-row" id="reviewFilterChips" role="group" aria-label="Filter reviews by department"></div>
+          <div class="reviews-grid" id="reviewsGrid"></div>
+          <p class="reviews-footnote">
+            Sample testimonials shown for layout demonstration — replace with your clinic's verified patient reviews before publishing.
+          </p>
+        </div>
+      </section>
+
+      <!-- Embedded Live Appointment Booking -->
+      <section class="landing-section alt-bg" id="book">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Book Online</span>
+            <h2>Schedule your clinic visit</h2>
+            <p>Select your doctor, choose an available time slot, and receive your WhatsApp &amp; SMS confirmation.</p>
+          </div>
+
+          <div class="workspace" style="padding-bottom:12px;">
+            <div class="flow-stack">
+              <!-- Step 1: Doctor -->
+              <div class="card">
+                <div class="step-header">
+                  <div class="step-title-group">
+                    <div class="step-badge" id="stepBadge1">1</div>
+                    <div>
+                      <h2>Choose a Specialist</h2>
+                      <p>Filter by department and select the doctor you would like to visit.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chip-row" id="specialtyChips" role="group" aria-label="Filter by department"></div>
+                <div class="doctor-grid" id="doctorGrid">
+                  <div class="empty-state">Loading doctors...</div>
+                </div>
+              </div>
+
+              <!-- Step 2: Date & Time Slots -->
+              <div class="card">
+                <div class="step-header">
+                  <div class="step-title-group">
+                    <div class="step-badge" id="stepBadge2">2</div>
+                    <div>
+                      <h2>Pick Date &amp; Available Time Slot</h2>
+                      <p>Outlined slots are open for booking right now.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="date-controls">
+                  <span style="font-size:0.86rem;font-weight:700;color:var(--text);" id="selectedDateLabel">Select a date</span>
+                  <label class="date-input-wrap">
+                    Jump to date:
+                    <input type="date" id="datePicker" />
+                  </label>
+                </div>
+
+                <div class="date-strip" id="dateStrip" role="list" aria-label="Quick date selection"></div>
+
+                <div class="slot-toolbar">
+                  <span class="availability-count" id="availabilityCount">Loading availability...</span>
+                  <div class="slot-legend" aria-hidden="true">
+                    <span class="legend-item"><span class="legend-dot"></span>Available</span>
+                    <span class="legend-item"><span class="legend-dot selected"></span>Selected</span>
+                    <span class="legend-item"><span class="legend-dot booked"></span>Booked</span>
+                    <span class="legend-item"><span class="legend-dot past"></span>Past</span>
+                  </div>
+                </div>
+
+                <div id="slotsContainer">
+                  <div class="empty-state">Select a doctor and date to view available slots.</div>
+                </div>
+              </div>
+
+              <!-- Step 3: Patient Details -->
+              <div class="card">
+                <div class="step-header">
+                  <div class="step-title-group">
+                    <div class="step-badge" id="stepBadge3">3</div>
+                    <div>
+                      <h2>Patient Information</h2>
+                      <p>Your appointment is saved to our database and confirmed via WhatsApp &amp; SMS.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="bookingError" class="alert alert-error hidden" role="alert"></div>
+
+                <form id="bookingForm" novalidate>
+                  <div class="form-grid two-col">
+                    <div class="field span-2">
+                      <label for="fullName">Full Name <span class="req">*</span></label>
+                      <input type="text" id="fullName" name="full_name" placeholder="e.g., Riya Deshmukh" required autocomplete="name" />
+                    </div>
+
+                    <div class="field">
+                      <label for="phone">Mobile Number (WhatsApp &amp; SMS) <span class="req">*</span></label>
+                      <input type="tel" id="phone" name="phone" placeholder="e.g., +91 98765 43210" required autocomplete="tel" />
+                      <span class="field-hint">✓ Confirmation sent via WhatsApp &amp; text message</span>
+                    </div>
+
+                    <div class="field">
+                      <label for="email">Email Address</label>
+                      <input type="email" id="email" name="email" placeholder="e.g., riya@example.com" autocomplete="email" />
+                    </div>
+
+                    <div class="field">
+                      <label for="age">Age</label>
+                      <input type="number" id="age" name="age" min="0" max="120" placeholder="e.g., 32" />
+                    </div>
+
+                    <div class="field">
+                      <label for="gender">Gender</label>
+                      <select id="gender" name="gender">
+                        <option value="Prefer not to say">Prefer not to say</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div class="field span-2">
+                      <label>Visit Type</label>
+                      <div class="visit-type-pills" id="visitTypePills" role="group" aria-label="Visit type">
+                        <button type="button" class="visit-pill active" data-value="New Patient">New Patient</button>
+                        <button type="button" class="visit-pill" data-value="Follow-up">Follow-up</button>
+                        <button type="button" class="visit-pill" data-value="Routine Checkup">Routine Checkup</button>
+                        <button type="button" class="visit-pill" data-value="Urgent Care">Urgent Care</button>
+                      </div>
+                    </div>
+
+                    <div class="field span-2">
+                      <label for="reason">Reason for Visit / Symptoms <span class="req">*</span></label>
+                      <input type="text" id="reason" name="reason" placeholder="e.g., Persistent headache, annual checkup, tooth sensitivity" required />
+                    </div>
+
+                    <div class="field span-2">
+                      <label for="notes">Additional Notes for the Doctor (optional)</label>
+                      <textarea id="notes" name="notes" placeholder="Allergies, current medications, or accessibility requests..."></textarea>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Sticky Summary -->
+            <aside class="summary-card" aria-label="Appointment summary">
+              <h3><span>Appointment Summary</span></h3>
+
+              <div class="summary-rows">
+                <div class="summary-row">
+                  <span class="k">Doctor</span>
+                  <span class="v muted" id="sumDoctor">Not selected</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Department</span>
+                  <span class="v muted" id="sumSpecialty">—</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Date</span>
+                  <span class="v muted" id="sumDate">Not selected</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Time Slot</span>
+                  <span class="v muted" id="sumSlot">Not selected</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Room</span>
+                  <span class="v muted" id="sumRoom">—</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Patient</span>
+                  <span class="v muted" id="sumPatient">Not entered</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Confirmations</span>
+                  <span class="v" style="color:var(--primary);">WhatsApp + SMS</span>
+                </div>
+                <div class="summary-row">
+                  <span class="k">Visit Type</span>
+                  <span class="v" id="sumVisitType">New Patient</span>
+                </div>
+              </div>
+
+              <div class="summary-total">
+                <span>Consultation Fee</span>
+                <span class="amount" id="sumFee">—</span>
+              </div>
+
+              <button type="submit" form="bookingForm" class="btn btn-primary btn-full" id="confirmBtn">
+                Confirm &amp; Send Notification
+              </button>
+
+              <p class="secure-note">
+                Saved directly to CareWell Clinic's database. Free cancellation anytime with your reference code.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Patient FAQ -->
+      <section class="landing-section" id="faq">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">FAQ</span>
+            <h2>Frequently asked questions</h2>
+            <p>Quick answers about booking online, confirmations, cancellations, and your visit.</p>
+          </div>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>How do I receive my appointment confirmation?</summary>
+              <p>As soon as you click <strong>Confirm &amp; Send Notification</strong>, your booking is stored in our clinic database and you receive a reference code along with both a WhatsApp confirmation message and an SMS text confirmation containing your doctor, date, time slot, and room number.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can I cancel or change my appointment later?</summary>
+              <p>Yes. Click <strong>My Booking</strong> in the top menu, enter your reference code and phone number (or email), and you can cancel for free. Cancelling immediately frees that time slot for other patients.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can two patients book the same doctor and time slot?</summary>
+              <p>No. Our database enforces a strict unique constraint on every active doctor, date, and time slot combination. The moment a slot is confirmed, it turns red and is disabled for everyone else.</p>
+            </details>
+            <details class="faq-item">
+              <summary>What should I bring to my appointment?</summary>
+              <p>Please arrive 10 minutes early with your booking reference code, a valid photo ID, and any previous prescriptions or lab reports relevant to your visit.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Visit & Contact -->
+      <section class="landing-section alt-bg" id="contact">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Visit Us</span>
+            <h2>Easy to reach, ready when you are</h2>
+            <p>Walk-in emergencies are prioritized; online booking guarantees your slot with zero wait.</p>
+          </div>
+          <div class="contact-grid">
+            <div class="contact-card">
+              <h3>Clinic Hours</h3>
+              <p>Monday – Saturday<br />9:00 AM – 7:00 PM<br /><span style="color:var(--text-subtle);">Closed Sundays</span></p>
+            </div>
+            <div class="contact-card">
+              <h3>Location</h3>
+              <p>CareWell Clinic<br />42 Parkview Avenue<br />Wellness District</p>
+            </div>
+            <div class="contact-card">
+              <h3>Phone &amp; WhatsApp</h3>
+              <p><strong>+91 (022) 4800-2210</strong><br />Automated confirmations sent after every online booking.</p>
+            </div>
+            <div class="contact-card">
+              <h3>Already Booked?</h3>
+              <p>Look up or cancel your visit anytime using your reference code.<br /><button type="button" class="service-link" id="footerLookupBtn">Open My Booking →</button></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Confirmation View -->
+    <div class="container">
+      <section id="confirmationView" class="confirmation-wrap hidden" style="padding-top:32px;" aria-live="polite">
+        <div class="confirm-card">
+          <div class="confirm-icon" aria-hidden="true">✓</div>
+          <h2>Appointment Confirmed!</h2>
+          <p class="lead">Your booking is saved in our database and your WhatsApp &amp; SMS confirmations have been prepared.</p>
+
+          <div class="ref-box">
+            <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Reference</span>
+            <code id="confirmRef">CW-00000000-XXXX</code>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyRefBtn">Copy</button>
+          </div>
+
+          <div class="confirm-details" id="confirmDetails"></div>
+
+          <div class="notif-section" id="notifSection">
+            <h3 class="notif-section-title">WhatsApp &amp; SMS Confirmation Messages</h3>
+            <div class="notif-grid" id="notifGrid"></div>
+            <p class="notif-note" id="notifModeNote"></p>
+          </div>
+
+          <div class="action-row">
+            <a href="#" class="btn btn-primary" id="downloadIcsBtn">Add to Calendar (.ics)</a>
+            <button type="button" class="btn btn-secondary" onclick="window.print()">Print Summary</button>
+            <button type="button" class="btn btn-secondary" id="bookAnotherBtn">Book Another Visit</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lookup View -->
+      <section id="lookupView" class="lookup-wrap hidden" style="padding-top:32px;">
+        <div class="card">
+          <div class="step-header">
+            <div class="step-title-group">
+              <div class="step-badge">🔎</div>
+              <div>
+                <h2>Find or Cancel Your Appointment</h2>
+                <p>Enter your booking reference code and the phone number or email you used.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="lookupAlert" class="alert hidden" role="alert"></div>
+
+          <form id="lookupForm" class="form-grid two-col">
+            <div class="field">
+              <label for="lookupRef">Booking Reference <span class="req">*</span></label>
+              <input type="text" id="lookupRef" placeholder="e.g., CW-20261224-A1B2" required />
+            </div>
+            <div class="field">
+              <label for="lookupContact">Phone or Email <span class="req">*</span></label>
+              <input type="text" id="lookupContact" placeholder="e.g., +91 98765 43210" required />
+            </div>
+            <div class="span-2">
+              <button type="submit" class="btn btn-primary" id="lookupSubmitBtn">Find Appointment</button>
+            </div>
+          </form>
+
+          <div id="lookupResult" class="lookup-result hidden"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="container">
+      <div class="footer-cols">
+        <div>
+          <h4>CareWell Clinic</h4>
+          <p>Modern family &amp; specialty care with transparent fees, live scheduling, and instant WhatsApp &amp; SMS confirmations.</p>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <a href="#services">Services &amp; Departments</a>
+          <a href="#doctors">Our Doctors</a>
+          <a href="#reviews">Patient Reviews</a>
+          <a href="#book">Book Appointment</a>
+        </div>
+        <div>
+          <h4>Patients</h4>
+          <a href="/patient">Patient Portal (Login)</a>
+          <a href="/queue">Live Waiting Queue</a>
+          <a href="#faq">FAQ</a>
+          <a href="#contact">Clinic Hours &amp; Location</a>
+          <a href="/admin">Staff Portal</a>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <p>42 Parkview Avenue, Wellness District</p>
+          <p>+91 (022) 4800-2210</p>
+          <p>Mon–Sat · 9:00 AM – 7:00 PM</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 CareWell Clinic. All rights reserved.</span>
+        <span>Medical emergency? Call 108 or visit the nearest hospital.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

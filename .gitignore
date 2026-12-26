@@ -1,0 +1,18 @@
+# Secrets & local environment
+.env
+
+# Local SQLite database files
+clinic.db
+clinic.db-wal
+clinic.db-shm
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

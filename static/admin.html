@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Portal — CareWell Clinic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">CareWell Clinic</span>
+          <span class="brand-sub">Staff Portal &amp; Database View</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Staff navigation">
+        <button type="button" class="nav-btn active" id="tabAppointments">Appointments</button>
+        <button type="button" class="nav-btn" id="tabPatients">Patients</button>
+        <a href="/" class="nav-btn portal-link">Patient Booking Site</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:60px;">
+    <!-- KPI Stats -->
+    <section class="stats-grid" aria-label="Clinic statistics">
+      <div class="stat-card">
+        <span class="label">Today's Appointments</span>
+        <span class="num" id="statToday">—</span>
+        <span class="sub" id="statTodayDate">Active bookings</span>
+      </div>
+      <div class="stat-card">
+        <span class="label">Open Slots Today</span>
+        <span class="num" id="statOpenSlots" style="color:var(--primary);">—</span>
+        <span class="sub">Across all active doctors</span>
+      </div>
+      <div class="stat-card">
+        <span class="label">Upcoming Visits</span>
+        <span class="num" id="statUpcoming">—</span>
+        <span class="sub">Confirmed &amp; checked in</span>
+      </div>
+      <div class="stat-card">
+        <span class="label">Stored Patients</span>
+        <span class="num" id="statPatients">—</span>
+        <span class="sub">Unique records in SQLite</span>
+      </div>
+    </section>
+
+    <div id="adminAlert" class="alert hidden" role="alert"></div>
+
+    <!-- Appointments Panel -->
+    <section class="card" id="appointmentsPanel">
+      <div class="toolbar">
+        <div class="filter-group">
+          <input type="search" id="apptSearch" placeholder="Search name, phone, reference, reason..." />
+          <input type="date" id="apptDateFilter" aria-label="Filter by date" />
+          <select id="apptDoctorFilter" aria-label="Filter by doctor">
+            <option value="">All Doctors</option>
+          </select>
+          <select id="apptStatusFilter" aria-label="Filter by status">
+            <option value="all">All Statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="checked_in">Checked In</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="clearFiltersBtn">Reset</button>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">Refresh</button>
+          <a href="/api/admin/export.csv" class="btn btn-primary btn-sm">Export CSV</a>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Date &amp; Time</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Visit &amp; Reason</th>
+              <th>Status</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentsTableBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:26px;">Loading appointments...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Patients Panel -->
+    <section class="card hidden" id="patientsPanel">
+      <div class="toolbar">
+        <div class="filter-group">
+          <input type="search" id="patientSearch" placeholder="Search patient name, phone, or email..." />
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="refreshPatientsBtn">Refresh</button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Full Name</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Age / Gender</th>
+              <th>Appointments</th>
+              <th>Last Visit Date</th>
+              <th>First Registered</th>
+            </tr>
+          </thead>
+          <tbody id="patientsTableBody">
+            <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:26px;">Loading patients...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>CareWell Clinic</strong> · Powered by SQLite (<code>clinic.db</code>)</span>
+      <span>Note: Add staff authentication before exposing this portal publicly.</span>
+    </div>
+  </footer>
+
+  <script src="/static/admin.js"></script>
+</body>
+</html>

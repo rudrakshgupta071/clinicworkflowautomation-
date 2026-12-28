@@ -1,6 +1,7 @@
 /* CareWell Clinic — Doctor Portal & Medical File Workspace */
 
 const state = {
+  user: null,
   doctors: [],
   activeDoctorId: null,
   patients: [],
@@ -10,6 +11,15 @@ const state = {
 };
 
 const els = {
+  doctorLoginSection: document.getElementById("doctorLoginSection"),
+  doctorAppSection: document.getElementById("doctorAppSection"),
+  doctorLoginForm: document.getElementById("doctorLoginForm"),
+  doctorLoginAlert: document.getElementById("doctorLoginAlert"),
+  docLoginEmail: document.getElementById("docLoginEmail"),
+  docLoginPassword: document.getElementById("docLoginPassword"),
+  doctorLogoutBtn: document.getElementById("doctorLogoutBtn"),
+  loggedInDoctorBadge: document.getElementById("loggedInDoctorBadge"),
+  doctorSelectWrap: document.getElementById("doctorSelectWrap"),
   activeDoctorSelect: document.getElementById("activeDoctorSelect"),
   onlyMyPatientsToggle: document.getElementById("onlyMyPatientsToggle"),
   patientSearchInput: document.getElementById("patientSearchInput"),
@@ -487,7 +497,71 @@ function renderTabBody() {
   }
 }
 
+function showLoginError(msg) {
+  if (!msg) {
+    els.doctorLoginAlert.classList.add("hidden");
+    return;
+  }
+  els.doctorLoginAlert.textContent = msg;
+  els.doctorLoginAlert.classList.remove("hidden");
+}
+
+async function checkDoctorSession() {
+  const res = await fetch("/api/staff/me", { credentials: "same-origin" });
+  if (!res.ok) {
+    state.user = null;
+    els.doctorLoginSection.classList.remove("hidden");
+    els.doctorAppSection.classList.add("hidden");
+    els.doctorLogoutBtn.classList.add("hidden");
+    return false;
+  }
+  const data = await res.json();
+  state.user = data.user;
+  els.doctorLoginSection.classList.add("hidden");
+  els.doctorAppSection.classList.remove("hidden");
+  els.doctorLogoutBtn.classList.remove("hidden");
+  els.loggedInDoctorBadge.textContent = `${state.user.full_name} (${state.user.role})`;
+
+  await loadDoctors();
+  if (state.user.role === "doctor" && state.user.doctor_id) {
+    state.activeDoctorId = state.user.doctor_id;
+    els.activeDoctorSelect.value = String(state.user.doctor_id);
+    els.doctorSelectWrap.classList.add("hidden");
+  } else {
+    els.doctorSelectWrap.classList.remove("hidden");
+  }
+  await loadPatients();
+  return true;
+}
+
 // Listeners
+els.doctorLoginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showLoginError("");
+  const res = await fetch("/api/staff/login", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: els.docLoginEmail.value.trim(),
+      password: els.docLoginPassword.value,
+      role: "doctor",
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showLoginError(data.error || "Invalid credentials.");
+    return;
+  }
+  els.docLoginPassword.value = "";
+  checkDoctorSession();
+});
+
+els.doctorLogoutBtn.addEventListener("click", async () => {
+  await fetch("/api/staff/logout", { method: "POST", credentials: "same-origin" });
+  checkDoctorSession();
+});
+
 els.activeDoctorSelect.addEventListener("change", () => {
   state.activeDoctorId = Number(els.activeDoctorSelect.value);
   loadPatients();
@@ -504,4 +578,4 @@ els.photoLightbox.addEventListener("click", (e) => {
 });
 
 // Boot
-loadDoctors().then(loadPatients);
+checkDoctorSession();

@@ -221,11 +221,33 @@ async def api_appointment_ics(request: Request) -> Response:
     )
 
 
-async def api_admin_stats(_request: Request) -> JSONResponse:
+def _require_staff_or_doctor(
+    request: Request,
+    allowed_roles: tuple[str, ...],
+) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+    token = auth.extract_session_token(request, cookie_name=auth.STAFF_SESSION_COOKIE_NAME)
+    session = portal_db.get_staff_session(token)
+    if not session:
+        return None, JSONResponse({"error": "Authentication required."}, status_code=401)
+    if session["role"] not in allowed_roles:
+        return None, JSONResponse(
+            {"error": f"Access restricted to: {', '.join(allowed_roles)}."},
+            status_code=403,
+        )
+    return session, None
+
+
+async def api_admin_stats(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("staff",))
+    if err:
+        return err
     return JSONResponse(db.get_dashboard_stats())
 
 
 async def api_admin_appointments(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("staff",))
+    if err:
+        return err
     date_filter = request.query_params.get("date") or None
     doctor_id_raw = request.query_params.get("doctor_id")
     doctor_id = int(doctor_id_raw) if doctor_id_raw and doctor_id_raw.isdigit() else None
@@ -242,6 +264,9 @@ async def api_admin_appointments(request: Request) -> JSONResponse:
 
 
 async def api_admin_update_status(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("staff",))
+    if err:
+        return err
     appt_id = int(request.path_params["appointment_id"])
     try:
         payload = await request.json()
@@ -259,12 +284,18 @@ async def api_admin_update_status(request: Request) -> JSONResponse:
 
 
 async def api_admin_patients(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("staff",))
+    if err:
+        return err
     search = request.query_params.get("search") or None
     patients = db.list_patients(search=search)
     return JSONResponse({"patients": patients})
 
 
-async def api_admin_export_csv(_request: Request) -> Response:
+async def api_admin_export_csv(request: Request) -> Response:
+    _, err = _require_staff_or_doctor(request, ("staff",))
+    if err:
+        return err
     csv_text = db.export_appointments_csv()
     filename = f"carewell_appointments_{date.today().isoformat()}.csv"
     return Response(
@@ -333,7 +364,12 @@ async def api_patient_me(request: Request) -> JSONResponse:
 
 
 async def api_create_prescription(request: Request) -> JSONResponse:
+    session, err = _require_staff_or_doctor(request, ("doctor", "staff"))
+    if err:
+        return err
     payload = await request.json()
+    if session["role"] == "doctor" and session.get("doctor_id"):
+        payload["doctor_id"] = session["doctor_id"]
     try:
         rx = portal_db.create_prescription(payload)
     except ValueError as exc:
@@ -349,6 +385,9 @@ async def api_queue_active(request: Request) -> JSONResponse:
 
 
 async def api_queue_checkin(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("staff", "doctor"))
+    if err:
+        return err
     payload = await request.json()
     try:
         entry = portal_db.check_in_to_queue(int(payload["appointment_id"]))
@@ -360,6 +399,9 @@ async def api_queue_checkin(request: Request) -> JSONResponse:
 
 
 async def api_queue_update_status(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("staff", "doctor"))
+    if err:
+        return err
     queue_id = int(request.path_params["queue_id"])
     payload = await request.json()
     try:
@@ -372,6 +414,9 @@ async def api_queue_update_status(request: Request) -> JSONResponse:
 
 
 async def api_doctor_patients(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("doctor", "staff"))
+    if err:
+        return err
     doc_raw = request.query_params.get("doctor_id")
     doctor_id = int(doc_raw) if doc_raw and doc_raw.isdigit() else None
     search = request.query_params.get("search") or None
@@ -380,6 +425,9 @@ async def api_doctor_patients(request: Request) -> JSONResponse:
 
 
 async def api_doctor_patient_file(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("doctor", "staff"))
+    if err:
+        return err
     patient_id = int(request.path_params["patient_id"])
     try:
         medical_file = portal_db.get_patient_medical_file(patient_id)
@@ -389,16 +437,22 @@ async def api_doctor_patient_file(request: Request) -> JSONResponse:
 
 
 async def api_doctor_upload_photo(request: Request) -> JSONResponse:
+    session, err = _require_staff_or_doctor(request, ("doctor", "staff"))
+    if err:
+        return err
     patient_id = int(request.path_params["patient_id"])
     form = await request.form()
     upload = form.get("file")
     if upload is None or not hasattr(upload, "read"):
         return JSONResponse({"error": "Please choose an image file to upload."}, status_code=400)
 
-    try:
-        doctor_id = int(form.get("doctor_id") or 0)
-    except ValueError:
-        return JSONResponse({"error": "Valid doctor_id is required."}, status_code=400)
+    if session["role"] == "doctor" and session.get("doctor_id"):
+        doctor_id = int(session["doctor_id"])
+    else:
+        try:
+            doctor_id = int(form.get("doctor_id") or 0)
+        except ValueError:
+            return JSONResponse({"error": "Valid doctor_id is required."}, status_code=400)
     if doctor_id <= 0:
         return JSONResponse({"error": "Please select the prescribing/attending doctor."}, status_code=400)
 
@@ -426,6 +480,9 @@ async def api_doctor_upload_photo(request: Request) -> JSONResponse:
 
 
 async def api_view_medical_file(request: Request) -> Response:
+    _, err = _require_staff_or_doctor(request, ("doctor", "staff"))
+    if err:
+        return err
     file_id = int(request.path_params["file_id"])
     try:
         path, mime_type = portal_db.get_medical_file_path(file_id)
@@ -435,12 +492,62 @@ async def api_view_medical_file(request: Request) -> Response:
 
 
 async def api_delete_medical_file(request: Request) -> JSONResponse:
+    _, err = _require_staff_or_doctor(request, ("doctor", "staff"))
+    if err:
+        return err
     file_id = int(request.path_params["file_id"])
     try:
         portal_db.delete_medical_file(file_id)
     except LookupError as exc:
         return JSONResponse({"error": str(exc)}, status_code=404)
     return JSONResponse({"status": "deleted"})
+
+
+async def api_staff_login(request: Request) -> JSONResponse:
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON body."}, status_code=400)
+    required_role = payload.get("role")
+    if required_role not in ("staff", "doctor", None):
+        required_role = None
+    try:
+        result = portal_db.login_staff_or_doctor(
+            str(payload.get("email", "")),
+            str(payload.get("password", "")),
+            required_role=required_role,
+        )
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    except PermissionError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=401)
+
+    resp = JSONResponse(result)
+    resp.set_cookie(
+        key=auth.STAFF_SESSION_COOKIE_NAME,
+        value=result["token"],
+        max_age=auth.SESSION_TTL_DAYS * 86400,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+    )
+    return resp
+
+
+async def api_staff_logout(request: Request) -> JSONResponse:
+    token = auth.extract_session_token(request, cookie_name=auth.STAFF_SESSION_COOKIE_NAME)
+    portal_db.logout_staff_token(token)
+    resp = JSONResponse({"status": "logged_out"})
+    resp.delete_cookie(auth.STAFF_SESSION_COOKIE_NAME)
+    return resp
+
+
+async def api_staff_me(request: Request) -> JSONResponse:
+    token = auth.extract_session_token(request, cookie_name=auth.STAFF_SESSION_COOKIE_NAME)
+    session = portal_db.get_staff_session(token)
+    if not session:
+        return JSONResponse({"error": "Authentication required."}, status_code=401)
+    return JSONResponse({"user": session})
 
 
 @asynccontextmanager
@@ -466,6 +573,9 @@ routes = [
     Route("/api/appointments/lookup", api_lookup_appointment, methods=["GET"]),
     Route("/api/appointments/cancel", api_cancel_by_reference, methods=["POST"]),
     Route("/api/appointments/{reference}/ics", api_appointment_ics, methods=["GET"]),
+    Route("/api/staff/login", api_staff_login, methods=["POST"]),
+    Route("/api/staff/logout", api_staff_logout, methods=["POST"]),
+    Route("/api/staff/me", api_staff_me, methods=["GET"]),
     Route("/api/admin/stats", api_admin_stats, methods=["GET"]),
     Route("/api/admin/appointments", api_admin_appointments, methods=["GET"]),
     Route("/api/admin/appointments/{appointment_id:int}/status", api_admin_update_status, methods=["PATCH"]),

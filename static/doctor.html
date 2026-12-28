@@ -179,11 +179,41 @@
         <a href="/queue" class="nav-btn">Queue</a>
         <a href="/patient" class="nav-btn">Patient Portal</a>
         <a href="/admin" class="nav-btn portal-link">Staff Portal</a>
+        <button type="button" class="nav-btn hidden" id="doctorLogoutBtn" style="color:var(--danger);">Sign Out</button>
       </nav>
     </div>
   </header>
 
   <main class="container">
+    <!-- Doctor Login Gate -->
+    <section id="doctorLoginSection" style="max-width:460px;margin:48px auto 64px;">
+      <div class="card">
+        <h2 style="margin:0 0 4px;font-size:1.35rem;font-weight:800;">Doctor Sign In</h2>
+        <p style="margin:0 0 18px;font-size:0.88rem;color:var(--text-muted);">
+          Verify your doctor credentials to access patient medical files, photos, and prescriptions.
+        </p>
+
+        <div id="doctorLoginAlert" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="doctorLoginForm" class="form-grid">
+          <div class="field">
+            <label for="docLoginEmail">Doctor Email <span class="req">*</span></label>
+            <input type="email" id="docLoginEmail" placeholder="e.g., priya.nair@carewell.local" required autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="docLoginPassword">Password <span class="req">*</span></label>
+            <input type="password" id="docLoginPassword" placeholder="Enter your password" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Verify &amp; Open Doctor Portal</button>
+        </form>
+
+        <div style="margin-top:16px;padding:12px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);font-size:0.78rem;color:var(--text-muted);">
+          <strong>Demo Doctor Login:</strong> <code>priya.nair@carewell.local</code> / <code>DoctorCare@2026</code>
+        </div>
+      </div>
+    </section>
+
+    <div id="doctorAppSection" class="hidden">
     <div class="doctor-toolbar">
       <div>
         <h1 style="margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-0.025em;">Doctor Workspace &amp; Medical Files</h1>
@@ -193,7 +223,8 @@
       </div>
 
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <label style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">
+        <span class="status-badge status-confirmed" id="loggedInDoctorBadge">Signed in</span>
+        <label style="font-size:0.84rem;font-weight:700;color:var(--text-muted);" id="doctorSelectWrap">
           Attending Doctor:
           <select id="activeDoctorSelect" class="status-select" style="padding:8px 12px;font-size:0.88rem;margin-left:6px;"></select>
         </label>
@@ -222,6 +253,7 @@
       <section class="card" id="medicalFilePanel">
         <div class="empty-state">Select a patient on the left to open their medical file.</div>
       </section>
+    </div>
     </div>
   </main>
 

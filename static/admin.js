@@ -1,6 +1,13 @@
 /* CareWell Clinic — Staff Portal Logic */
 
 const els = {
+  staffLoginSection: document.getElementById("staffLoginSection"),
+  staffAppSection: document.getElementById("staffAppSection"),
+  staffLoginForm: document.getElementById("staffLoginForm"),
+  staffLoginAlert: document.getElementById("staffLoginAlert"),
+  staffLoginEmail: document.getElementById("staffLoginEmail"),
+  staffLoginPassword: document.getElementById("staffLoginPassword"),
+  staffLogoutBtn: document.getElementById("staffLogoutBtn"),
   tabAppointments: document.getElementById("tabAppointments"),
   tabPatients: document.getElementById("tabPatients"),
   appointmentsPanel: document.getElementById("appointmentsPanel"),
@@ -239,6 +246,72 @@ els.patientSearch.addEventListener("input", () => {
 els.refreshPatientsBtn.addEventListener("click", loadPatients);
 
 // Boot
-Promise.all([loadStats(), loadDoctorOptions(), loadAppointments(), loadPatients()]).catch(() => {
-  showAlert("Failed to initialize staff dashboard.");
+function showLoginError(msg) {
+  if (!msg) {
+    els.staffLoginAlert.classList.add("hidden");
+    return;
+  }
+  els.staffLoginAlert.textContent = msg;
+  els.staffLoginAlert.classList.remove("hidden");
+}
+
+async function checkStaffSession() {
+  const res = await fetch("/api/staff/me", { credentials: "same-origin" });
+  if (!res.ok) {
+    showLoggedOut();
+    return;
+  }
+  const data = await res.json();
+  if (!data.user || data.user.role !== "staff") {
+    showLoggedOut("Signed-in account is a doctor. Please sign in with a clinic staff account.");
+    return;
+  }
+
+  els.staffLoginSection.classList.add("hidden");
+  els.staffAppSection.classList.remove("hidden");
+  els.tabAppointments.classList.remove("hidden");
+  els.tabPatients.classList.remove("hidden");
+  els.staffLogoutBtn.classList.remove("hidden");
+
+  Promise.all([loadStats(), loadDoctorOptions(), loadAppointments(), loadPatients()]).catch(() => {
+    showAlert("Failed to initialize staff dashboard.");
+  });
+}
+
+function showLoggedOut(notice = "") {
+  els.staffLoginSection.classList.remove("hidden");
+  els.staffAppSection.classList.add("hidden");
+  els.tabAppointments.classList.add("hidden");
+  els.tabPatients.classList.add("hidden");
+  els.staffLogoutBtn.classList.add("hidden");
+  showLoginError(notice);
+}
+
+els.staffLoginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showLoginError("");
+  const res = await fetch("/api/staff/login", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: els.staffLoginEmail.value.trim(),
+      password: els.staffLoginPassword.value,
+      role: "staff",
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showLoginError(data.error || "Invalid staff credentials.");
+    return;
+  }
+  els.staffLoginPassword.value = "";
+  checkStaffSession();
 });
+
+els.staffLogoutBtn.addEventListener("click", async () => {
+  await fetch("/api/staff/logout", { method: "POST", credentials: "same-origin" });
+  checkStaffSession();
+});
+
+checkStaffSession();

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sqlite3
 from datetime import date, datetime
@@ -107,7 +108,65 @@ def init_portal_tables() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_medical_files_patient
                 ON medical_files(patient_id);
+
+            CREATE TABLE IF NOT EXISTS staff_accounts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL UNIQUE,
+                full_name TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('staff', 'doctor')),
+                doctor_id INTEGER UNIQUE,
+                password_salt TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS staff_sessions (
+                token TEXT PRIMARY KEY,
+                account_id INTEGER NOT NULL,
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (account_id) REFERENCES staff_accounts(id) ON DELETE CASCADE
+            );
             """
+        )
+        _seed_staff_and_doctor_accounts(conn)
+
+
+def _seed_staff_and_doctor_accounts(conn: sqlite3.Connection) -> None:
+    """Seed default clinic staff & doctor login accounts if none exist yet."""
+    count = conn.execute("SELECT COUNT(*) FROM staff_accounts").fetchone()[0]
+    if count > 0:
+        return
+
+    now_str = _now_iso()
+    staff_email = os.environ.get("CAREWELL_STAFF_EMAIL", "staff@carewell.local").strip().lower()
+    staff_password = os.environ.get("CAREWELL_STAFF_PASSWORD", "StaffCare@2026")
+    s_salt, s_hash = auth.hash_password(staff_password)
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO staff_accounts (
+            email, full_name, role, doctor_id, password_salt, password_hash, created_at
+        ) VALUES (?, 'Clinic Reception Staff', 'staff', NULL, ?, ?, ?)
+        """,
+        (staff_email, s_salt, s_hash, now_str),
+    )
+
+    default_doc_password = os.environ.get("CAREWELL_DOCTOR_PASSWORD", "DoctorCare@2026")
+    doctor_rows = conn.execute("SELECT id, name FROM doctors WHERE is_active = 1 ORDER BY id ASC").fetchall()
+    for doc in doctor_rows:
+        # e.g., "Dr. Priya Nair" -> "priya.nair@carewell.local"
+        parts = [p.lower().strip(".") for p in doc["name"].split() if p.lower().strip(".") != "dr"]
+        doc_email = f"{'.'.join(parts)}@carewell.local"
+        d_salt, d_hash = auth.hash_password(default_doc_password)
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO staff_accounts (
+                email, full_name, role, doctor_id, password_salt, password_hash, created_at
+            ) VALUES (?, ?, 'doctor', ?, ?, ?, ?)
+            """,
+            (doc_email, doc["name"], int(doc["id"]), d_salt, d_hash, now_str),
         )
 
 
@@ -873,3 +932,93 @@ def delete_medical_file(file_id: int) -> None:
     path = UPLOAD_DIR / row["stored_name"]
     if path.exists():
         path.unlink()
+
+
+# ---------------------------------------------------------------------------
+# 5. Staff & Doctor Authentication
+# ---------------------------------------------------------------------------
+
+def login_staff_or_doctor(email: str, password: str, required_role: str | None = None) -> dict[str, Any]:
+    email_clean = (email or "").strip().lower()
+    if not email_clean or not password:
+        raise ValueError("Email and password are required.")
+
+    with db.get_connection() as conn:
+        acct = conn.execute(
+            """
+            SELECT sa.*, d.specialty AS doctor_specialty, d.room AS doctor_room
+            FROM staff_accounts sa
+            LEFT JOIN doctors d ON d.id = sa.doctor_id
+            WHERE LOWER(sa.email) = ? AND sa.is_active = 1
+            """,
+            (email_clean,),
+        ).fetchone()
+
+        if not acct or not auth.verify_password(
+            password, acct["password_salt"], acct["password_hash"]
+        ):
+            raise PermissionError("Invalid email or password.")
+
+        if required_role and acct["role"] != required_role:
+            raise PermissionError(
+                f"This portal requires a {required_role} account."
+            )
+
+        token, expires_at = auth.generate_session_token()
+        conn.execute(
+            """
+            INSERT INTO staff_sessions (token, account_id, expires_at, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (token, int(acct["id"]), expires_at, _now_iso()),
+        )
+
+    return {
+        "account_id": int(acct["id"]),
+        "email": acct["email"],
+        "full_name": acct["full_name"],
+        "role": acct["role"],
+        "doctor_id": acct["doctor_id"],
+        "doctor_specialty": acct["doctor_specialty"],
+        "doctor_room": acct["doctor_room"],
+        "token": token,
+        "expires_at": expires_at,
+    }
+
+
+def get_staff_session(token: str | None) -> dict[str, Any] | None:
+    if not token:
+        return None
+    with db.get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT ss.expires_at, sa.id AS account_id, sa.email, sa.full_name,
+                   sa.role, sa.doctor_id, d.specialty AS doctor_specialty, d.room AS doctor_room
+            FROM staff_sessions ss
+            JOIN staff_accounts sa ON sa.id = ss.account_id
+            LEFT JOIN doctors d ON d.id = sa.doctor_id
+            WHERE ss.token = ? AND sa.is_active = 1
+            """,
+            (token,),
+        ).fetchone()
+        if not row:
+            return None
+        if row["expires_at"] < _now_iso():
+            conn.execute("DELETE FROM staff_sessions WHERE token = ?", (token,))
+            return None
+    return {
+        "account_id": int(row["account_id"]),
+        "email": row["email"],
+        "full_name": row["full_name"],
+        "role": row["role"],
+        "doctor_id": row["doctor_id"],
+        "doctor_specialty": row["doctor_specialty"],
+        "doctor_room": row["doctor_room"],
+    }
+
+
+def logout_staff_token(token: str | None) -> None:
+    if not token:
+        return
+    with db.get_connection() as conn:
+        conn.execute("DELETE FROM staff_sessions WHERE token = ?", (token,))

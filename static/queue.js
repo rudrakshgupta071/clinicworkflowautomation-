@@ -152,7 +152,11 @@ async function loadQueue() {
 
 async function loadConfirmedForCheckin() {
   const today = new Date().toISOString().slice(0, 10);
-  const res = await fetch(`/api/admin/appointments?date=${today}&status=confirmed`);
+  const res = await fetch(`/api/admin/appointments?date=${today}&status=confirmed`, { credentials: "same-origin" });
+  if (res.status === 401 || res.status === 403) {
+    els.checkinTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">Sign in at <a href="/admin" style="color:var(--primary);font-weight:700;">Staff Portal</a> to check in patients from this desk.</td></tr>`;
+    return;
+  }
   if (!res.ok) return;
   const data = await res.json();
   const rows = data.appointments || [];

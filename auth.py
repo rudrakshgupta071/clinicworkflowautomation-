@@ -11,6 +11,7 @@ from starlette.requests import Request
 
 PBKDF2_ITERATIONS = 200_000
 SESSION_COOKIE_NAME = "carewell_patient_session"
+STAFF_SESSION_COOKIE_NAME = "carewell_staff_session"
 SESSION_TTL_DAYS = 7
 
 
@@ -47,9 +48,12 @@ def generate_session_token() -> tuple[str, str]:
     return token, expires_at
 
 
-def extract_session_token(request: Request) -> str | None:
+def extract_session_token(
+    request: Request,
+    cookie_name: str = SESSION_COOKIE_NAME,
+) -> str | None:
     """Read session token from HttpOnly cookie OR Authorization: Bearer header."""
-    cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
+    cookie_token = request.cookies.get(cookie_name)
     if cookie_token:
         return cookie_token.strip()
 

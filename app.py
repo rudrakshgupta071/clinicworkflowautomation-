@@ -37,6 +37,10 @@ async def queue_page(_request: Request) -> FileResponse:
     return FileResponse(STATIC_DIR / "queue.html")
 
 
+async def doctor_page(_request: Request) -> FileResponse:
+    return FileResponse(STATIC_DIR / "doctor.html")
+
+
 async def api_health(_request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "database": str(db.DB_PATH.name)})
 
@@ -367,6 +371,78 @@ async def api_queue_update_status(request: Request) -> JSONResponse:
     return JSONResponse({"queue_entry": entry})
 
 
+async def api_doctor_patients(request: Request) -> JSONResponse:
+    doc_raw = request.query_params.get("doctor_id")
+    doctor_id = int(doc_raw) if doc_raw and doc_raw.isdigit() else None
+    search = request.query_params.get("search") or None
+    patients = portal_db.list_doctor_patients(doctor_id=doctor_id, search=search)
+    return JSONResponse({"patients": patients})
+
+
+async def api_doctor_patient_file(request: Request) -> JSONResponse:
+    patient_id = int(request.path_params["patient_id"])
+    try:
+        medical_file = portal_db.get_patient_medical_file(patient_id)
+    except LookupError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=404)
+    return JSONResponse(medical_file)
+
+
+async def api_doctor_upload_photo(request: Request) -> JSONResponse:
+    patient_id = int(request.path_params["patient_id"])
+    form = await request.form()
+    upload = form.get("file")
+    if upload is None or not hasattr(upload, "read"):
+        return JSONResponse({"error": "Please choose an image file to upload."}, status_code=400)
+
+    try:
+        doctor_id = int(form.get("doctor_id") or 0)
+    except ValueError:
+        return JSONResponse({"error": "Valid doctor_id is required."}, status_code=400)
+    if doctor_id <= 0:
+        return JSONResponse({"error": "Please select the prescribing/attending doctor."}, status_code=400)
+
+    appt_raw = form.get("appointment_id")
+    appointment_id = int(appt_raw) if appt_raw and str(appt_raw).isdigit() else None
+
+    content = await upload.read()
+    try:
+        record = portal_db.save_medical_file(
+            patient_id=patient_id,
+            doctor_id=doctor_id,
+            title=str(form.get("title", "")),
+            category=str(form.get("category", "Clinical Photo")),
+            notes=str(form.get("notes", "")),
+            original_filename=str(getattr(upload, "filename", "photo.jpg") or "photo.jpg"),
+            mime_type=str(getattr(upload, "content_type", "image/jpeg") or "image/jpeg"),
+            content_bytes=content,
+            appointment_id=appointment_id,
+        )
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    except LookupError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=404)
+    return JSONResponse({"medical_file": record}, status_code=201)
+
+
+async def api_view_medical_file(request: Request) -> Response:
+    file_id = int(request.path_params["file_id"])
+    try:
+        path, mime_type = portal_db.get_medical_file_path(file_id)
+    except LookupError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=404)
+    return FileResponse(path, media_type=mime_type)
+
+
+async def api_delete_medical_file(request: Request) -> JSONResponse:
+    file_id = int(request.path_params["file_id"])
+    try:
+        portal_db.delete_medical_file(file_id)
+    except LookupError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=404)
+    return JSONResponse({"status": "deleted"})
+
+
 @asynccontextmanager
 async def lifespan(_app: Starlette) -> AsyncIterator[None]:
     db.init_db()
@@ -379,6 +455,7 @@ routes = [
     Route("/admin", admin_page, methods=["GET"]),
     Route("/patient", patient_page, methods=["GET"]),
     Route("/queue", queue_page, methods=["GET"]),
+    Route("/doctor", doctor_page, methods=["GET"]),
     Route("/api/health", api_health, methods=["GET"]),
     Route("/api/notifications/status", api_notifications_status, methods=["GET"]),
     Route("/api/notifications/test", api_notifications_test, methods=["POST"]),
@@ -401,6 +478,11 @@ routes = [
     Route("/api/queue/active", api_queue_active, methods=["GET"]),
     Route("/api/queue/check-in", api_queue_checkin, methods=["POST"]),
     Route("/api/queue/{queue_id:int}/status", api_queue_update_status, methods=["PATCH"]),
+    Route("/api/doctor/patients", api_doctor_patients, methods=["GET"]),
+    Route("/api/doctor/patients/{patient_id:int}/file", api_doctor_patient_file, methods=["GET"]),
+    Route("/api/doctor/patients/{patient_id:int}/photos", api_doctor_upload_photo, methods=["POST"]),
+    Route("/api/medical-files/{file_id:int}/view", api_view_medical_file, methods=["GET"]),
+    Route("/api/medical-files/{file_id:int}", api_delete_medical_file, methods=["DELETE"]),
     Route("/api/admin/export.csv", api_admin_export_csv, methods=["GET"]),
     Mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static"),
 ]

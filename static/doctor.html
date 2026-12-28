@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Portal — CareWell Clinic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .doctor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 24px 0 18px;
+    }
+    .doctor-workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+      padding-bottom: 56px;
+    }
+    @media (min-width: 960px) {
+      .doctor-workspace {
+        grid-template-columns: 330px minmax(0, 1fr);
+      }
+    }
+    .patient-list-card {
+      padding: 18px;
+      position: sticky;
+      top: 88px;
+    }
+    .patient-items {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 68vh;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding-right: 2px;
+    }
+    .patient-item {
+      text-align: left;
+      width: 100%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .patient-item:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-alt);
+    }
+    .patient-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+    .visit-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin: 18px 0;
+    }
+    @media (min-width: 680px) {
+      .visit-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .visit-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 17px;
+      background: var(--surface-alt);
+    }
+    .visit-box.next {
+      background: #f0fbf9;
+      border-color: rgba(15, 118, 110, 0.28);
+    }
+    .visit-box .k {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+    }
+    .visit-box.next .k {
+      color: var(--primary);
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .photo-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+    .photo-thumb {
+      aspect-ratio: 4 / 3;
+      background: #eef4f3;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-meta {
+      padding: 11px 12px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .med-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 0.9fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 720px) {
+      .med-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(10, 24, 27, 0.82);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 82vh;
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">CareWell Clinic</span>
+          <span class="brand-sub">Doctor Clinical Portal</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Doctor navigation">
+        <a href="/" class="nav-btn">Home &amp; Book</a>
+        <a href="/queue" class="nav-btn">Queue</a>
+        <a href="/patient" class="nav-btn">Patient Portal</a>
+        <a href="/admin" class="nav-btn portal-link">Staff Portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="doctor-toolbar">
+      <div>
+        <h1 style="margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-0.025em;">Doctor Workspace &amp; Medical Files</h1>
+        <p style="margin:2px 0 0;font-size:0.86rem;color:var(--text-muted);">
+          Inspect last &amp; next visits, review medical files, upload clinical photos, and write prescriptions.
+        </p>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">
+          Attending Doctor:
+          <select id="activeDoctorSelect" class="status-select" style="padding:8px 12px;font-size:0.88rem;margin-left:6px;"></select>
+        </label>
+        <label style="font-size:0.82rem;font-weight:600;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="onlyMyPatientsToggle" />
+          Only my patients
+        </label>
+      </div>
+    </div>
+
+    <div id="doctorAlert" class="alert hidden" role="alert"></div>
+
+    <div class="doctor-workspace">
+      <!-- Left: Patient List -->
+      <aside class="card patient-list-card">
+        <div class="field">
+          <label for="patientSearchInput">Find Patient</label>
+          <input type="search" id="patientSearchInput" placeholder="Name, phone, or email..." />
+        </div>
+        <div class="patient-items" id="patientList">
+          <div class="empty-state">Loading patients...</div>
+        </div>
+      </aside>
+
+      <!-- Right: Selected Patient Medical File -->
+      <section class="card" id="medicalFilePanel">
+        <div class="empty-state">Select a patient on the left to open their medical file.</div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Photo Lightbox -->
+  <div id="photoLightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div style="text-align:center;">
+      <img id="lightboxImg" src="" alt="Medical file preview" />
+      <div style="color:#fff;margin-top:10px;font-weight:700;" id="lightboxCaption"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeLightboxBtn" style="margin-top:10px;">Close</button>
+    </div>
+  </div>
+
+  <script src="/static/doctor.js"></script>
+</body>
+</html>

@@ -1,10 +1,11 @@
 # Secrets & local environment
 .env
 
-# Local SQLite database files
+# Local SQLite database & uploaded files
 clinic.db
 clinic.db-wal
 clinic.db-shm
+uploads/
 
 # Python caches & virtual environments
 __pycache__/

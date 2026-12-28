@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 from datetime import date, datetime
+from pathlib import Path
 from typing import Any
 
 import auth
 import database as db
 
 ALLOWED_QUEUE_STATUSES = ("waiting", "called", "in_consultation", "completed", "skipped")
+UPLOAD_DIR = db.DB_PATH.parent / "uploads" / "medical_files"
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
 def _now_iso() -> str:
@@ -81,6 +86,27 @@ def init_portal_tables() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_queue_date_status
                 ON queue_entries(queue_date, status);
+
+            CREATE TABLE IF NOT EXISTS medical_files (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id INTEGER NOT NULL,
+                doctor_id INTEGER NOT NULL,
+                appointment_id INTEGER,
+                title TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'Clinical Photo',
+                notes TEXT NOT NULL DEFAULT '',
+                file_name TEXT NOT NULL,
+                stored_name TEXT NOT NULL UNIQUE,
+                mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
+                file_size INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
+                FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE RESTRICT,
+                FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_medical_files_patient
+                ON medical_files(patient_id);
             """
         )
 
@@ -534,3 +560,316 @@ def get_active_queue(
             "completed": completed_count,
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# 4. Doctor Portal: Medical Files, Last/Next Visit & Photo Uploads
+# ---------------------------------------------------------------------------
+
+def _split_last_and_next_visit(
+    appointments: list[dict[str, Any]],
+    prescriptions: list[dict[str, Any]],
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    today_str = date.today().isoformat()
+
+    past_visits = [
+        a
+        for a in appointments
+        if a["status"] == "completed"
+        or (a["appointment_date"] < today_str and a["status"] != "cancelled")
+    ]
+    past_visits.sort(key=lambda a: (a["appointment_date"], a["slot_time"]), reverse=True)
+    last_visit = past_visits[0] if past_visits else None
+
+    upcoming = [
+        a
+        for a in appointments
+        if a["appointment_date"] >= today_str and a["status"] in ("confirmed", "checked_in")
+    ]
+    upcoming.sort(key=lambda a: (a["appointment_date"], a["slot_time"]))
+    upcoming_appt = upcoming[0] if upcoming else None
+
+    follow_up_date = next(
+        (
+            rx["next_visit_date"]
+            for rx in prescriptions
+            if rx["next_visit_date"] and rx["next_visit_date"] >= today_str
+        ),
+        None,
+    )
+    return last_visit, {
+        "upcoming_appointment": upcoming_appt,
+        "recommended_follow_up_date": follow_up_date,
+    }
+
+
+def list_doctor_patients(
+    doctor_id: int | None = None,
+    search: str | None = None,
+) -> list[dict[str, Any]]:
+    """List patients with their last visit, next visit, prescription count, and photo count."""
+    today_str = date.today().isoformat()
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    if doctor_id:
+        clauses.append(
+            """
+            (
+                EXISTS (SELECT 1 FROM appointments a2 WHERE a2.patient_id = p.id AND a2.doctor_id = ?)
+                OR EXISTS (SELECT 1 FROM prescriptions pr2 WHERE pr2.patient_id = p.id AND pr2.doctor_id = ?)
+            )
+            """
+        )
+        params.extend([doctor_id, doctor_id])
+
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        clauses.append("(p.full_name LIKE ? OR p.phone LIKE ? OR p.email LIKE ?)")
+        params.extend([like, like, like])
+
+    where_sql = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+
+    with db.get_connection() as conn:
+        patient_rows = conn.execute(
+            f"""
+            SELECT p.id, p.full_name, p.phone, p.email, p.age, p.gender, p.created_at
+            FROM patients p
+            {where_sql}
+            ORDER BY p.updated_at DESC, p.id DESC
+            """,
+            params,
+        ).fetchall()
+
+        results: list[dict[str, Any]] = []
+        for p in patient_rows:
+            pid = int(p["id"])
+            last_row = conn.execute(
+                """
+                SELECT appointment_date, slot_time, reason, status
+                FROM appointments
+                WHERE patient_id = ?
+                  AND status != 'cancelled'
+                  AND (status = 'completed' OR appointment_date < ?)
+                ORDER BY appointment_date DESC, slot_time DESC
+                LIMIT 1
+                """,
+                (pid, today_str),
+            ).fetchone()
+
+            next_row = conn.execute(
+                """
+                SELECT appointment_date, slot_time, status
+                FROM appointments
+                WHERE patient_id = ?
+                  AND appointment_date >= ?
+                  AND status IN ('confirmed', 'checked_in')
+                ORDER BY appointment_date ASC, slot_time ASC
+                LIMIT 1
+                """,
+                (pid, today_str),
+            ).fetchone()
+
+            next_rx_row = conn.execute(
+                """
+                SELECT next_visit_date
+                FROM prescriptions
+                WHERE patient_id = ? AND next_visit_date IS NOT NULL AND next_visit_date >= ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT 1
+                """,
+                (pid, today_str),
+            ).fetchone()
+
+            rx_count = conn.execute(
+                "SELECT COUNT(*) FROM prescriptions WHERE patient_id = ?", (pid,)
+            ).fetchone()[0]
+            photo_count = conn.execute(
+                "SELECT COUNT(*) FROM medical_files WHERE patient_id = ?", (pid,)
+            ).fetchone()[0]
+
+            results.append(
+                {
+                    "id": pid,
+                    "full_name": p["full_name"],
+                    "phone": p["phone"],
+                    "email": p["email"],
+                    "age": p["age"],
+                    "gender": p["gender"],
+                    "last_visit_date": last_row["appointment_date"] if last_row else None,
+                    "next_visit_date": (
+                        next_row["appointment_date"]
+                        if next_row
+                        else (next_rx_row["next_visit_date"] if next_rx_row else None)
+                    ),
+                    "prescription_count": rx_count,
+                    "photo_count": photo_count,
+                }
+            )
+    return results
+
+
+def _row_to_medical_file(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "patient_id": row["patient_id"],
+        "doctor_id": row["doctor_id"],
+        "doctor_name": row["doctor_name"],
+        "appointment_id": row["appointment_id"],
+        "title": row["title"],
+        "category": row["category"],
+        "notes": row["notes"],
+        "file_name": row["file_name"],
+        "mime_type": row["mime_type"],
+        "file_size": row["file_size"],
+        "url": f"/api/medical-files/{row['id']}/view",
+        "created_at": row["created_at"],
+    }
+
+
+def get_patient_medical_file(patient_id: int) -> dict[str, Any]:
+    """Return full medical file for a patient: profile, last/next visit, visits, prescriptions, photos."""
+    with db.get_connection() as conn:
+        patient_row = conn.execute(
+            "SELECT id, full_name, phone, email, age, gender, created_at FROM patients WHERE id = ?",
+            (patient_id,),
+        ).fetchone()
+        if not patient_row:
+            raise LookupError("Patient not found.")
+
+        appt_rows = conn.execute(
+            db._appointment_select_sql()
+            + " WHERE a.patient_id = ? ORDER BY a.appointment_date DESC, a.slot_time DESC",
+            (patient_id,),
+        ).fetchall()
+        appointments = [db._row_to_appointment(r) for r in appt_rows]
+
+        rx_rows = conn.execute(
+            """
+            SELECT pr.*, d.name AS doctor_name, d.specialty AS doctor_specialty
+            FROM prescriptions pr
+            JOIN doctors d ON d.id = pr.doctor_id
+            WHERE pr.patient_id = ?
+            ORDER BY pr.created_at DESC, pr.id DESC
+            """,
+            (patient_id,),
+        ).fetchall()
+        prescriptions = [_row_to_prescription(r) for r in rx_rows]
+
+        file_rows = conn.execute(
+            """
+            SELECT mf.*, d.name AS doctor_name
+            FROM medical_files mf
+            JOIN doctors d ON d.id = mf.doctor_id
+            WHERE mf.patient_id = ?
+            ORDER BY mf.created_at DESC, mf.id DESC
+            """,
+            (patient_id,),
+        ).fetchall()
+        medical_files = [_row_to_medical_file(r) for r in file_rows]
+
+    last_visit, next_visit = _split_last_and_next_visit(appointments, prescriptions)
+
+    return {
+        "patient": dict(patient_row),
+        "last_visit": last_visit,
+        "next_visit": next_visit,
+        "appointments": appointments,
+        "prescriptions": prescriptions,
+        "medical_files": medical_files,
+    }
+
+
+def save_medical_file(
+    patient_id: int,
+    doctor_id: int,
+    title: str,
+    category: str,
+    notes: str,
+    original_filename: str,
+    mime_type: str,
+    content_bytes: bytes,
+    appointment_id: int | None = None,
+) -> dict[str, Any]:
+    """Validate and persist an uploaded medical photo to disk and SQLite."""
+    ext = Path(original_filename or "").suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise ValueError("Only JPG, PNG, WEBP, or GIF image files are allowed.")
+    if not content_bytes:
+        raise ValueError("Uploaded file is empty.")
+    if len(content_bytes) > MAX_UPLOAD_BYTES:
+        raise ValueError("Image file must be 10 MB or smaller.")
+
+    clean_title = (title or "").strip() or Path(original_filename).stem or "Medical Photo"
+    clean_category = (category or "").strip() or "Clinical Photo"
+
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    stored_name = f"p{patient_id}_{secrets.token_hex(12)}{ext}"
+    dest_path = UPLOAD_DIR / stored_name
+    dest_path.write_bytes(content_bytes)
+
+    now_str = _now_iso()
+    with db.get_connection() as conn:
+        patient_exists = conn.execute("SELECT id FROM patients WHERE id = ?", (patient_id,)).fetchone()
+        if not patient_exists:
+            dest_path.unlink(missing_ok=True)
+            raise LookupError("Patient not found.")
+
+        cur = conn.execute(
+            """
+            INSERT INTO medical_files (
+                patient_id, doctor_id, appointment_id, title, category,
+                notes, file_name, stored_name, mime_type, file_size, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                patient_id,
+                doctor_id,
+                appointment_id,
+                clean_title,
+                clean_category,
+                (notes or "").strip(),
+                Path(original_filename).name,
+                stored_name,
+                mime_type or "image/jpeg",
+                len(content_bytes),
+                now_str,
+            ),
+        )
+        file_id = int(cur.lastrowid)
+        row = conn.execute(
+            """
+            SELECT mf.*, d.name AS doctor_name
+            FROM medical_files mf
+            JOIN doctors d ON d.id = mf.doctor_id
+            WHERE mf.id = ?
+            """,
+            (file_id,),
+        ).fetchone()
+    return _row_to_medical_file(row)
+
+
+def get_medical_file_path(file_id: int) -> tuple[Path, str]:
+    with db.get_connection() as conn:
+        row = conn.execute(
+            "SELECT stored_name, mime_type FROM medical_files WHERE id = ?", (file_id,)
+        ).fetchone()
+    if not row:
+        raise LookupError("Medical file not found.")
+    path = (UPLOAD_DIR / row["stored_name"]).resolve()
+    if not path.is_relative_to(UPLOAD_DIR.resolve()) or not path.exists():
+        raise LookupError("Uploaded file is missing on disk.")
+    return path, row["mime_type"]
+
+
+def delete_medical_file(file_id: int) -> None:
+    with db.get_connection() as conn:
+        row = conn.execute(
+            "SELECT stored_name FROM medical_files WHERE id = ?", (file_id,)
+        ).fetchone()
+        if not row:
+            raise LookupError("Medical file not found.")
+        conn.execute("DELETE FROM medical_files WHERE id = ?", (file_id,))
+    path = UPLOAD_DIR / row["stored_name"]
+    if path.exists():
+        path.unlink()

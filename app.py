@@ -485,10 +485,12 @@ async def api_view_medical_file(request: Request) -> Response:
         return err
     file_id = int(request.path_params["file_id"])
     try:
-        path, mime_type = portal_db.get_medical_file_path(file_id)
+        payload, mime_type, is_bytes = portal_db.get_medical_file_content(file_id)
     except LookupError as exc:
         return JSONResponse({"error": str(exc)}, status_code=404)
-    return FileResponse(path, media_type=mime_type)
+    if is_bytes:
+        return Response(content=payload, media_type=mime_type)
+    return FileResponse(payload, media_type=mime_type)
 
 
 async def api_delete_medical_file(request: Request) -> JSONResponse:

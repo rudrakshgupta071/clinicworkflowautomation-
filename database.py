@@ -13,6 +13,8 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Iterator
 
+import pg_compat
+
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("CLINIC_DB_PATH", str(BASE_DIR / "clinic.db")))
 
@@ -147,12 +149,15 @@ def _generate_reference_code(appt_date: str) -> str:
 
 
 @contextmanager
-def get_connection() -> Iterator[sqlite3.Connection]:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH), timeout=15.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    conn.execute("PRAGMA journal_mode = WAL;")
+def get_connection() -> Iterator[Any]:
+    if pg_compat.is_postgres():
+        conn = pg_compat.open_postgres_connection()
+    else:
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(DB_PATH), timeout=15.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("PRAGMA journal_mode = WAL;")
     try:
         yield conn
         conn.commit()
@@ -696,7 +701,7 @@ def create_appointment(payload: dict[str, Any]) -> dict[str, Any]:
                 )
                 appt_id = int(cur.lastrowid)
                 break
-            except sqlite3.IntegrityError as exc:
+            except pg_compat.INTEGRITY_ERRORS as exc:
                 msg = str(exc).lower()
                 if "idx_unique_active_slot" in msg or "appointment_date" in msg or "slot_time" in msg:
                     raise FileExistsError(

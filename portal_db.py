@@ -10,6 +10,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+import requests
+
 import auth
 import database as db
 
@@ -17,6 +19,18 @@ ALLOWED_QUEUE_STATUSES = ("waiting", "called", "in_consultation", "completed", "
 UPLOAD_DIR = db.DB_PATH.parent / "uploads" / "medical_files"
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+SUPABASE_STORAGE_BUCKET = "medical-files"
+
+
+def _supabase_storage_config() -> tuple[str, str] | None:
+    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    key = (
+        os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+        or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    )
+    if url and key:
+        return url, key
+    return None
 
 
 def _now_iso() -> str:
@@ -861,17 +875,37 @@ def save_medical_file(
 
     clean_title = (title or "").strip() or Path(original_filename).stem or "Medical Photo"
     clean_category = (category or "").strip() or "Clinical Photo"
-
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     stored_name = f"p{patient_id}_{secrets.token_hex(12)}{ext}"
-    dest_path = UPLOAD_DIR / stored_name
-    dest_path.write_bytes(content_bytes)
+
+    sb = _supabase_storage_config()
+    dest_path: Path | None = None
+    if sb:
+        sb_url, sb_key = sb
+        upload_url = f"{sb_url}/storage/v1/object/{SUPABASE_STORAGE_BUCKET}/{stored_name}"
+        resp = requests.post(
+            upload_url,
+            headers={
+                "Authorization": f"Bearer {sb_key}",
+                "apikey": sb_key,
+                "Content-Type": mime_type or "image/jpeg",
+                "x-upsert": "false",
+            },
+            data=content_bytes,
+            timeout=20,
+        )
+        if resp.status_code not in (200, 201):
+            raise RuntimeError(f"Supabase Storage upload failed: {resp.text}")
+    else:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        dest_path = UPLOAD_DIR / stored_name
+        dest_path.write_bytes(content_bytes)
 
     now_str = _now_iso()
     with db.get_connection() as conn:
         patient_exists = conn.execute("SELECT id FROM patients WHERE id = ?", (patient_id,)).fetchone()
         if not patient_exists:
-            dest_path.unlink(missing_ok=True)
+            if dest_path is not None:
+                dest_path.unlink(missing_ok=True)
             raise LookupError("Patient not found.")
 
         cur = conn.execute(
@@ -908,17 +942,32 @@ def save_medical_file(
     return _row_to_medical_file(row)
 
 
-def get_medical_file_path(file_id: int) -> tuple[Path, str]:
+def get_medical_file_content(file_id: int) -> tuple[bytes | Path, str, bool]:
+    """Return (bytes_or_path, mime_type, is_bytes)."""
     with db.get_connection() as conn:
         row = conn.execute(
             "SELECT stored_name, mime_type FROM medical_files WHERE id = ?", (file_id,)
         ).fetchone()
     if not row:
         raise LookupError("Medical file not found.")
+
+    sb = _supabase_storage_config()
+    if sb:
+        sb_url, sb_key = sb
+        dl_url = f"{sb_url}/storage/v1/object/{SUPABASE_STORAGE_BUCKET}/{row['stored_name']}"
+        resp = requests.get(
+            dl_url,
+            headers={"Authorization": f"Bearer {sb_key}", "apikey": sb_key},
+            timeout=20,
+        )
+        if resp.status_code != 200:
+            raise LookupError("Medical file not found in cloud storage.")
+        return resp.content, row["mime_type"], True
+
     path = (UPLOAD_DIR / row["stored_name"]).resolve()
     if not path.is_relative_to(UPLOAD_DIR.resolve()) or not path.exists():
         raise LookupError("Uploaded file is missing on disk.")
-    return path, row["mime_type"]
+    return path, row["mime_type"], False
 
 
 def delete_medical_file(file_id: int) -> None:
@@ -929,9 +978,20 @@ def delete_medical_file(file_id: int) -> None:
         if not row:
             raise LookupError("Medical file not found.")
         conn.execute("DELETE FROM medical_files WHERE id = ?", (file_id,))
-    path = UPLOAD_DIR / row["stored_name"]
-    if path.exists():
-        path.unlink()
+
+    sb = _supabase_storage_config()
+    if sb:
+        sb_url, sb_key = sb
+        del_url = f"{sb_url}/storage/v1/object/{SUPABASE_STORAGE_BUCKET}/{row['stored_name']}"
+        requests.delete(
+            del_url,
+            headers={"Authorization": f"Bearer {sb_key}", "apikey": sb_key},
+            timeout=15,
+        )
+    else:
+        path = UPLOAD_DIR / row["stored_name"]
+        if path.exists():
+            path.unlink()
 
 
 # ---------------------------------------------------------------------------

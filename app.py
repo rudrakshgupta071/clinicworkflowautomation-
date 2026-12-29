@@ -13,9 +13,10 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-import database as db
-import notifications as notifier
 import auth
+import database as db
+import excel_export
+import notifications as notifier
 import portal_db
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -301,6 +302,19 @@ async def api_admin_export_csv(request: Request) -> Response:
     return Response(
         content=csv_text,
         media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+async def api_admin_export_xlsx(request: Request) -> Response:
+    _, err = _require_staff_or_doctor(request, ("staff",))
+    if err:
+        return err
+    xlsx_bytes = excel_export.workbook_to_bytes()
+    filename = f"carewell_clinic_{date.today().isoformat()}.xlsx"
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
@@ -596,6 +610,7 @@ routes = [
     Route("/api/medical-files/{file_id:int}/view", api_view_medical_file, methods=["GET"]),
     Route("/api/medical-files/{file_id:int}", api_delete_medical_file, methods=["DELETE"]),
     Route("/api/admin/export.csv", api_admin_export_csv, methods=["GET"]),
+    Route("/api/admin/export.xlsx", api_admin_export_xlsx, methods=["GET"]),
     Mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static"),
 ]
 

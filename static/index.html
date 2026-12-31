@@ -29,17 +29,35 @@
         <a href="#services" class="landing-anchor">Services</a>
         <a href="#doctors" class="landing-anchor">Doctors</a>
         <a href="#reviews" class="landing-anchor">Reviews</a>
+        <a href="#portals" class="landing-anchor">Platform</a>
         <a href="#faq" class="landing-anchor">FAQ</a>
-        <a href="#contact" class="landing-anchor">Contact</a>
       </div>
 
-      <nav class="nav-links" aria-label="Main navigation">
-        <button type="button" class="nav-btn active" id="navBook">Book Visit</button>
+      <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+      <nav class="nav-links" id="mainHeaderNav" aria-label="Main navigation">
         <button type="button" class="nav-btn" id="navLookup">My Booking</button>
-        <a href="/patient" class="nav-btn">Patient Portal</a>
-        <a href="/doctor" class="nav-btn">Doctor Portal</a>
-        <a href="/queue" class="nav-btn">Queue</a>
-        <a href="/admin" class="nav-btn portal-link">Staff Portal</a>
+        <a href="/queue" class="nav-btn">Live Queue</a>
+        <div class="portal-dropdown" id="portalsDropdown">
+          <button type="button" class="nav-btn portal-link" id="portalsDropdownBtn" aria-expanded="false">
+            Portals ▾
+          </button>
+          <div class="portal-menu" role="menu">
+            <a href="/patient" class="portal-menu-item" role="menuitem">
+              <strong>Patient Portal</strong>
+              <span>Appointments, prescriptions &amp; next visit</span>
+            </a>
+            <a href="/doctor" class="portal-menu-item" role="menuitem">
+              <strong>Doctor Portal</strong>
+              <span>Medical files, photos &amp; Rx builder</span>
+            </a>
+            <a href="/admin" class="portal-menu-item" role="menuitem">
+              <strong>Staff Portal</strong>
+              <span>Schedule management, CSV &amp; Excel export</span>
+            </a>
+          </div>
+        </div>
+        <button type="button" class="nav-btn nav-cta" id="navBook">Book Visit</button>
       </nav>
     </div>
   </header>
@@ -228,6 +246,47 @@
               <h3>Get WhatsApp &amp; SMS Confirmation</h3>
               <p>Receive a unique reference code, doctor details, room number, and time confirmation on both WhatsApp and text message.</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- All-in-One Connected Clinic Platform -->
+      <section class="landing-section alt-bg" id="portals">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Connected Ecosystem</span>
+            <h2>One unified platform for patients, doctors &amp; staff</h2>
+            <p>Every visit flows seamlessly from online booking to waiting-room check-in, clinical care, and cloud records.</p>
+          </div>
+
+          <div class="platform-grid">
+            <a href="/patient" class="platform-card">
+              <span class="platform-badge">For Patients</span>
+              <h3>Patient Health Portal</h3>
+              <p>Sign in securely to view upcoming &amp; past appointments, prescribed medications, and recommended follow-up dates.</p>
+              <span class="platform-cta">Open Patient Portal →</span>
+            </a>
+
+            <a href="/doctor" class="platform-card">
+              <span class="platform-badge">For Doctors</span>
+              <h3>Doctor Clinical Workspace</h3>
+              <p>Verify doctor credentials to inspect last &amp; next visits, upload clinical photos/scans, and write digital prescriptions.</p>
+              <span class="platform-cta">Open Doctor Portal →</span>
+            </a>
+
+            <a href="/queue" class="platform-card">
+              <span class="platform-badge">Waiting Room</span>
+              <h3>Live Queue Announcer</h3>
+              <p>Real-time token display with Now Calling, In Consultation, estimated wait times, and optional voice alerts.</p>
+              <span class="platform-cta">Open Queue Display →</span>
+            </a>
+
+            <a href="/admin" class="platform-card">
+              <span class="platform-badge">For Reception</span>
+              <h3>Staff Operations &amp; Excel</h3>
+              <p>Manage clinic-wide schedules, update visit statuses, search patient records, and export formatted Excel &amp; CSV reports.</p>
+              <span class="platform-cta">Open Staff Portal →</span>
+            </a>
           </div>
         </div>
       </section>
@@ -659,6 +718,7 @@
     </div>
   </footer>
 
+  <script src="/static/nav.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

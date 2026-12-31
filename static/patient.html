@@ -122,9 +122,13 @@
         </div>
       </a>
 
-      <nav class="nav-links" aria-label="Portal navigation">
+      <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+      <nav class="nav-links" id="mainHeaderNav" aria-label="Portal navigation">
         <a href="/" class="nav-btn">Home &amp; Book</a>
-        <a href="/queue" class="nav-btn">Queue Display</a>
+        <a href="/queue" class="nav-btn">Live Queue</a>
+        <a href="/patient" class="nav-btn active">Patient Portal</a>
+        <a href="/doctor" class="nav-btn">Doctor Portal</a>
         <a href="/admin" class="nav-btn portal-link">Staff Portal</a>
         <button type="button" class="nav-btn hidden" id="logoutBtn" style="color:var(--danger);">Sign Out</button>
       </nav>
@@ -259,6 +263,7 @@
     </div>
   </footer>
 
+  <script src="/static/nav.js"></script>
   <script src="/static/patient.js"></script>
 </body>
 </html>

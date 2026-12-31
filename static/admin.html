@@ -24,12 +24,14 @@
         </div>
       </a>
 
-      <nav class="nav-links" aria-label="Staff navigation">
-        <button type="button" class="nav-btn active hidden" id="tabAppointments">Appointments</button>
-        <button type="button" class="nav-btn hidden" id="tabPatients">Patients</button>
+      <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+      <nav class="nav-links" id="mainHeaderNav" aria-label="Staff navigation">
+        <a href="/" class="nav-btn">Home &amp; Book</a>
+        <a href="/queue" class="nav-btn">Live Queue</a>
+        <a href="/patient" class="nav-btn">Patient Portal</a>
         <a href="/doctor" class="nav-btn">Doctor Portal</a>
-        <a href="/queue" class="nav-btn">Queue</a>
-        <a href="/" class="nav-btn portal-link">Patient Booking Site</a>
+        <a href="/admin" class="nav-btn active">Staff Portal</a>
         <button type="button" class="nav-btn hidden" id="staffLogoutBtn" style="color:var(--danger);">Sign Out</button>
       </nav>
     </div>
@@ -90,6 +92,11 @@
     </section>
 
     <div id="adminAlert" class="alert hidden" role="alert"></div>
+
+    <div class="chip-row" style="margin-bottom:16px;">
+      <button type="button" class="chip active hidden" id="tabAppointments">Appointments</button>
+      <button type="button" class="chip hidden" id="tabPatients">Patients Directory</button>
+    </div>
 
     <!-- Appointments Panel -->
     <section class="card" id="appointmentsPanel">
@@ -176,6 +183,7 @@
     </div>
   </footer>
 
+  <script src="/static/nav.js"></script>
   <script src="/static/admin.js"></script>
 </body>
 </html>
